@@ -1,9 +1,10 @@
-"""Seed the *development* GraphDB (docker compose --profile dev) with sample data and accounts.
+"""Seed a *test* GraphDB with sample data and accounts: the end-to-end stack's (scripts/e2e.sh runs this
+with --only projects,people) or any throwaway GraphDB used for the live integration tests. Never a real one.
 
 Creates repositories `projects`, `people` and `hr`, loads dev-data/*.ttl, creates a read-only user and a
 write-capable user, then enables GraphDB security. Idempotent: re-running skips what already exists.
 
-    python scripts/seed_dev_graphdb.py [--url http://localhost:7200]
+    python scripts/seed_dev_graphdb.py [--url http://localhost:7200] [--only projects,people]
 
 Dev-only credentials (override with env vars):
     reader / DEV_GRAPHDB_READER_PASSWORD (default "reader-dev-password")  -> read-only, use this in the platform

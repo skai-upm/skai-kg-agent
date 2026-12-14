@@ -33,6 +33,8 @@ The platform runs as three containers: `backend`, `mcp-graphdb` and `postgres` (
 
 ### 1. Generate secrets and choose the first administrator
 
+Everything the platform needs at start-up is in `.env`, next to `docker-compose.yml` on the server. **Nobody hands you these secrets: you generate them yourself, on the server.** Do not reuse the values of a development machine, and never commit `.env` (it is in `.gitignore`).
+
 ```bash
 cp .env.example .env && chmod 600 .env
 python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())"   # SECRETS_ENCRYPTION_KEY
@@ -41,11 +43,20 @@ python3 -c "import secrets; print(secrets.token_urlsafe(48))"                   
 python3 -c "import secrets; print(secrets.token_urlsafe(24))"                               # POSTGRES_PASSWORD
 ```
 
-Put these values in `.env`, then set the first administrator:
+Paste each output into its line of `.env`. What each value is for:
 
-- `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` create the administrator when the database has none. They must change this password at first sign-in. Afterwards the variables are ignored, and you can remove the password from `.env`.
-- `COOKIE_SECURE=true` (the default) requires HTTPS. Put the backend behind a TLS-terminating reverse proxy. Set it to `false` only for plain-HTTP local use.
-- `BACKEND_PORT` is the host port of the web app (default 8000).
+| Value | What it is for | Can it change later? |
+|---|---|---|
+| `SECRETS_ENCRYPTION_KEY` | Encrypts the secrets the platform stores in Postgres: the Claude subscription token and the GraphDB password. Must be a Fernet key (the first command). | Only by re-entering both secrets in the admin panel: with another key, or without it, they cannot be decrypted. **Back it up with the database** (step 6). |
+| `SESSION_SECRET` | Required by the backend at start-up (at least 32 characters). It is kept out of the agent's environment. Sign-in sessions themselves are random tokens stored server-side. | Yes, with a restart. |
+| `MCP_TOKEN` | Shared password between two of the platform's own containers: the MCP server presents it to the backend to fetch the GraphDB configuration and to register generated files, and the agent presents it to the MCP server. Never used outside the stack. | Yes: `docker compose up -d` restarts both containers with the new value. |
+| `POSTGRES_PASSWORD` | Password of the platform's own Postgres database (user `kgplatform`). Not exposed outside the stack. | Fixed when the `pgdata` volume is first created. To change it later, also change it in Postgres (`ALTER USER kgplatform PASSWORD '…'`). |
+| `BOOTSTRAP_ADMIN_EMAIL`, `BOOTSTRAP_ADMIN_PASSWORD` | The first administrator, created only when the database has no administrator. **There is no default password**: it is the one you write here, and you must change it at first sign-in. | Ignored once an administrator exists; you can then remove the password from `.env`. |
+| `COOKIE_SECURE` | `true` (default) sends the session cookie over HTTPS only. Put the backend behind a TLS-terminating reverse proxy. `false` only for plain-HTTP local use. | Yes, with a restart. |
+| `PUBLIC_BASE_URL` | The address users reach the platform at (for example `https://kg.example.org`); prefixes the agent's download links (step 7). | Yes, with a restart. |
+| `BACKEND_PORT` | Host port of the web app (default 8000). | Yes, with a restart. |
+
+**Not in `.env`:** the Claude subscription token (step 3) and the GraphDB URL and credentials (step 4). An administrator enters them in the admin panel; the platform checks them, stores them encrypted with `SECRETS_ENCRYPTION_KEY`, and never shows them again. The other settings in `.env.example` (agent model, limits, file retention) have working defaults.
 
 The backend refuses to start if a secret is missing or malformed, or if there is no administrator and no bootstrap credentials.
 
@@ -63,7 +74,14 @@ The backend container runs `alembic upgrade head` on every start, so migrations 
 docker compose run --rm backend alembic upgrade head
 ```
 
-Open `http://localhost:<BACKEND_PORT>/` and sign in as the bootstrap administrator. You will be asked to choose a new password.
+Open `http://localhost:<BACKEND_PORT>/` and sign in with `BOOTSTRAP_ADMIN_EMAIL` and `BOOTSTRAP_ADMIN_PASSWORD` from your `.env`; there is no default account or password. You will be asked to choose a new password.
+
+**Forgotten administrator password.** Changing `BOOTSTRAP_ADMIN_PASSWORD` after the first start has no effect, because the administrator already exists. Reset it from the server instead; the command asks for the new password twice without echoing it, signs the account out everywhere and requires a new password at the next sign-in:
+
+```bash
+docker compose exec backend kg-admin reset-password --email admin@example.org
+docker compose exec backend kg-admin create-admin --email you@example.org   # or add another administrator
+```
 
 ### 3. Connect your Claude subscription token
 
@@ -134,8 +152,10 @@ Active agent runs, their stop handles and the live event streams are held **in t
 ### Upgrading
 
 ```bash
-git pull && docker compose up -d --build   # the backend applies new migrations on start
+git pull && docker compose up -d --build --remove-orphans   # the backend applies new migrations on start
 ```
+
+Earlier versions defined a development GraphDB in `docker-compose.yml` (`--profile dev`). It is gone: the platform always uses the GraphDB you configure in the admin panel. If you had started it, `--remove-orphans` removes its container; its sample data stays in the `kg-platform_graphdbdata` volume until you run `docker volume rm kg-platform_graphdbdata`.
 
 
 ### Moving from a Claude Console API key
@@ -156,14 +176,13 @@ If other people need access, or you want to go back to per-use billing:
 ## Local development
 
 ```bash
-cp .env.example .env            # fill in the secrets; COOKIE_SECURE=false; BACKEND_PORT if 8000 is taken
-docker compose --profile dev up -d --build         # also starts GraphDB 10.8 (free edition) on :7200
+cp .env.example .env            # generate development secrets; COOKIE_SECURE=false; BACKEND_PORT if 8000 is taken
+docker compose up -d --build    # postgres, backend, mcp-graphdb: no GraphDB is started
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e 'backend[dev]' -e 'mcp-graphdb[dev]'
-python scripts/seed_dev_graphdb.py                 # sample repositories projects, people, hr; users reader and writer
 ```
 
-In the admin panel, use the endpoint `http://graphdb:7200` with `reader` / `reader-dev-password`. The `writer` account exists to show the read-only refusal. For frontend work, run `cd frontend && npm install && npm run dev`; Vite proxies `/api` to `BACKEND_URL` (default `http://localhost:8010`).
+The platform has no GraphDB of its own. In the admin panel, point it to a real GraphDB the backend container can reach, ideally with a read-only account (deployment step 4). A GraphDB running on your own machine is reachable from the containers as `http://host.docker.internal:<port>` on Docker Desktop. For frontend work, run `cd frontend && npm install && npm run dev`; Vite proxies `/api` to `BACKEND_URL` (default `http://localhost:8010`).
 
 Tests:
 
@@ -174,4 +193,16 @@ cd frontend && npm test              # component tests
 scripts/e2e.sh                       # Playwright journey on a throwaway stack (E2E_CHANNEL=chrome on macOS 13)
 ```
 
-`backend/tests/integration/` holds opt-in tests against the live dev GraphDB (`GRAPHDB_URL`) and a live agent smoke test that needs your subscription token (`LIVE_SUBSCRIPTION_TOKEN`). The smoke test uses part of your plan's allowance.
+The end-to-end stack is the only place a GraphDB is defined (`e2e/docker-compose.e2e.yml`): `scripts/e2e.sh` starts a throwaway one, seeds it with the sample data in `dev-data/` (`scripts/seed_dev_graphdb.py`) and removes it afterwards.
+
+`backend/tests/integration/` and `mcp-graphdb/tests/integration/` hold opt-in tests against a seeded test GraphDB (`GRAPHDB_URL`). Use the end-to-end stack's GraphDB:
+
+```bash
+KEEP_STACK=1 scripts/e2e.sh                                      # leaves the stack running; GraphDB on :7210
+python scripts/seed_dev_graphdb.py --url http://localhost:7210   # adds the hr repository the live tests expect
+(cd backend && GRAPHDB_URL=http://localhost:7210 pytest tests/integration/test_graphdb_live.py)
+(cd mcp-graphdb && GRAPHDB_URL=http://localhost:7210 pytest tests/integration)
+BACKEND_PORT=8020 COMPOSE_PROJECT_NAME=kgp-e2e docker compose -f docker-compose.yml -f e2e/docker-compose.e2e.yml down -v   # when done
+```
+
+The live agent smoke test (`backend/tests/integration/test_agent_live.py`) also needs your subscription token (`LIVE_SUBSCRIPTION_TOKEN`) and a backend without scripted runs, configured with the test GraphDB's `reader` account. It uses part of your plan's allowance.

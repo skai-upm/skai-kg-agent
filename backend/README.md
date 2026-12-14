@@ -14,11 +14,11 @@ browser ──HTTPS──▶ backend ──(per run) Claude Code subprocess ─�
 The stack runs from the repository root (see the root README for deployment):
 
 ```bash
-cp .env.example .env        # fill in the secrets (the commands to generate them are in the file)
-docker compose up -d --build                 # postgres, backend, mcp-graphdb
-docker compose --profile dev up -d graphdb   # optional local GraphDB 10.8 (free edition)
-python scripts/seed_dev_graphdb.py           # dev data: repositories projects, people, hr; users reader and writer
+cp .env.example .env        # fill in the secrets (root README, deployment step 1)
+docker compose up -d --build                 # postgres, backend, mcp-graphdb (never a GraphDB)
 ```
+
+Point the platform to your GraphDB in the admin panel. The only GraphDB defined in this repository is the end-to-end stack's throwaway one (`e2e/docker-compose.e2e.yml`), seeded with `scripts/seed_dev_graphdb.py`.
 
 On start the container runs `alembic upgrade head` and then uvicorn on port 8000, published as `BACKEND_PORT`. To run the backend outside Docker for development:
 
@@ -166,7 +166,7 @@ The buffer of a finished run is kept for 10 minutes. After that, the stream retu
 
 ## Walkthrough with curl
 
-This walkthrough uses the local stack with `BACKEND_PORT=8010` and the dev GraphDB. `jq` is required.
+This walkthrough uses a local stack with `BACKEND_PORT=8010` and a test GraphDB seeded with `scripts/seed_dev_graphdb.py`, reached from the containers as `http://graphdb:7200` (as in the end-to-end stack). With your own GraphDB, replace that URL and the `reader` credentials. `jq` is required.
 
 ```bash
 B=http://localhost:8010; J=/tmp/kgp-admin.jar; U=/tmp/kgp-user.jar
@@ -221,7 +221,7 @@ curl -s -b $U $B/api/conversations/$CONV | jq '.messages[] | {role, content, too
 ```bash
 cd backend && pytest                                              # unit and API tests (SQLite, fake SDK stream)
 TEST_DATABASE_URL=postgresql+psycopg://test:test@localhost:55432/test pytest    # the same on Postgres
-GRAPHDB_URL=http://localhost:7200 pytest tests/integration/test_graphdb_live.py  # read-only checks against the dev GraphDB
+GRAPHDB_URL=http://localhost:7210 pytest tests/integration/test_graphdb_live.py  # read-only checks against a seeded test GraphDB (root README)
 LIVE_SUBSCRIPTION_TOKEN=sk-ant-oat01-... LIVE_ADMIN_EMAIL=... LIVE_ADMIN_PASSWORD=... \
   pytest -s tests/integration/test_agent_live.py                  # live smoke test (uses plan allowance)
 ```

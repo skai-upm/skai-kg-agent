@@ -1,6 +1,7 @@
-"""Against the seeded development GraphDB (scripts/seed_dev_graphdb.py).
+"""Against a seeded test GraphDB (scripts/seed_dev_graphdb.py), for example the end-to-end stack's
+(`KEEP_STACK=1 scripts/e2e.sh`, then seed it fully with `--url http://localhost:7210`; see the root README).
 
-    GRAPHDB_URL=http://localhost:7200 pytest tests/integration
+    GRAPHDB_URL=http://localhost:7210 pytest tests/integration
 """
 import os
 
@@ -9,7 +10,7 @@ import pytest
 from app.services import kg_endpoint as kg
 
 URL = os.environ.get("GRAPHDB_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="set GRAPHDB_URL to run against the dev GraphDB")
+pytestmark = pytest.mark.skipif(not URL, reason="set GRAPHDB_URL to run against a seeded test GraphDB")
 READER = ("reader", os.environ.get("DEV_GRAPHDB_READER_PASSWORD", "reader-dev-password"))
 WRITER = ("writer", os.environ.get("DEV_GRAPHDB_WRITER_PASSWORD", "writer-dev-password"))
 SEEDED = {"projects", "people", "hr"}  # scripts/seed_dev_graphdb.py grants the reader every repository

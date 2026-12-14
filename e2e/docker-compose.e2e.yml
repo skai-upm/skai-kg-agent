@@ -1,5 +1,6 @@
-# End-to-end stack: the real services with scripted agent runs (E2E_STUBS) and a fresh GraphDB.
-# Run through scripts/e2e.sh, which uses its own compose project so the dev stack is untouched.
+# End-to-end stack: the real services with scripted agent runs (E2E_STUBS), plus a throwaway test GraphDB.
+# This file is the only place a GraphDB is defined: the deployment stack (docker-compose.yml) never has one.
+# Run through scripts/e2e.sh, which uses its own compose project so other stacks are untouched.
 services:
   backend:
     env_file: !reset []
@@ -12,3 +13,13 @@ services:
       COOKIE_SECURE: "false"
       E2E_STUBS: "true"
       PUBLIC_BASE_URL: http://localhost:${BACKEND_PORT}
+
+  # Test GraphDB, seeded by scripts/e2e.sh (scripts/seed_dev_graphdb.py). Reached by the platform as
+  # http://graphdb:7200 on the egress network, and from the host on GRAPHDB_PORT (default 7210).
+  graphdb:
+    image: ontotext/graphdb:10.8.14  # free edition runs without a license file (11.x needs one)
+    environment:
+      GDB_JAVA_OPTS: -Xmx2g -Dgraphdb.home=/opt/graphdb/home
+    ports:
+      - "${GRAPHDB_PORT:-7210}:7200"
+    networks: [egress]

@@ -1,8 +1,8 @@
 """Live smoke test of the whole chat path on the owner's Claude subscription.
 
-Opt-in: it uses part of the owner's plan allowance. Needs the local stack
-(`docker compose --profile dev up -d`, seeded with scripts/seed_dev_graphdb.py, endpoint configured
-with the read-only `reader` account) and:
+Opt-in: it uses part of the owner's plan allowance. Needs a running stack without scripted runs
+(no E2E_STUBS) whose endpoint is a test GraphDB seeded with scripts/seed_dev_graphdb.py, configured
+with the read-only `reader` account, and:
 
     LIVE_SUBSCRIPTION_TOKEN  the owner's token from `claude setup-token`
     LIVE_ADMIN_EMAIL         an active admin of the running backend

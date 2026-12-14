@@ -1,6 +1,6 @@
-# Knowledge-graph agent platform.
-#   docker compose up                      -> platform (point it at your own GraphDB in the admin panel)
-#   docker compose --profile dev up        -> also starts a local GraphDB for development
+# SKAI Knowledge Graph Agent platform: backend, MCP server and Postgres.
+#   docker compose up -d --build   -> the platform; point it at your own GraphDB in the admin panel.
+# No GraphDB is part of this stack. The end-to-end tests bring their own (e2e/docker-compose.e2e.yml).
 name: kg-platform
 
 services:
@@ -55,17 +55,6 @@ services:
     # Not published on the host. Needs egress only to reach the GraphDB endpoint.
     networks: [internal, egress]
 
-  graphdb:
-    profiles: [dev]
-    image: ontotext/graphdb:10.8.14  # free edition runs without a license file (11.x needs one)
-    environment:
-      GDB_JAVA_OPTS: -Xmx2g -Dgraphdb.home=/opt/graphdb/home
-    volumes:
-      - graphdbdata:/opt/graphdb/home
-    ports:
-      - "${GRAPHDB_PORT:-7200}:7200"
-    networks: [egress]
-
 networks:
   internal:
     internal: true
@@ -74,4 +63,3 @@ networks:
 volumes:
   pgdata: {}
   agentdata: {}
-  graphdbdata: {}

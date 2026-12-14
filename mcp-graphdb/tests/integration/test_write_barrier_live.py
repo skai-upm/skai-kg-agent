@@ -1,6 +1,7 @@
-"""Against the seeded development GraphDB, with an account that CAN write (`writer`).
+"""Against a seeded test GraphDB (scripts/seed_dev_graphdb.py, for example the end-to-end stack's on
+:7210; see the root README), with an account that CAN write (`writer`).
 
-    GRAPHDB_URL=http://localhost:7200 pytest tests/integration
+    GRAPHDB_URL=http://localhost:7210 pytest tests/integration
 
 Shows that the graph stays unchanged even when the platform uses a write-capable account:
 GraphDB itself refuses an update sent as a query, and the MCP client refuses every write before
@@ -16,7 +17,7 @@ from mcp_graphdb.errors import WriteRefused
 from mcp_graphdb.graphdb import GraphDBClient
 
 URL = os.environ.get("GRAPHDB_URL")
-pytestmark = pytest.mark.skipif(not URL, reason="set GRAPHDB_URL to run against the dev GraphDB")
+pytestmark = pytest.mark.skipif(not URL, reason="set GRAPHDB_URL to run against a seeded test GraphDB")
 WRITER = ("writer", os.environ.get("DEV_GRAPHDB_WRITER_PASSWORD", "writer-dev-password"))
 INSERT = "INSERT DATA { <urn:barrier:s> <urn:barrier:p> <urn:barrier:o> }"
 

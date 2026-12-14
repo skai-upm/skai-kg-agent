@@ -13,7 +13,7 @@ export POSTGRES_PASSWORD=e2e-postgres
 export SESSION_SECRET=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
 export MCP_TOKEN=$(python3 -c "import secrets; print(secrets.token_urlsafe(48))")
 export SECRETS_ENCRYPTION_KEY=$(python3 -c "import base64, os; print(base64.urlsafe_b64encode(os.urandom(32)).decode())")
-COMPOSE=(docker compose --profile dev -f docker-compose.yml -f e2e/docker-compose.e2e.yml)
+COMPOSE=(docker compose -f docker-compose.yml -f e2e/docker-compose.e2e.yml)
 
 # docker-compose.yml declares env_file: .env; give compose an empty one if there is none (CI).
 [ -f .env ] || touch .env
