@@ -19,4 +19,4 @@
 
 - [x] 4.1 Update the E2E branding step: title "SKAI Knowledge Graph Agent", and a header link with that name. Verify that `E2E_CHANNEL=chrome scripts/e2e.sh` passes in full.
 - [x] 4.2 Take screenshots of the sign-in page and the chat (light and dark) and of an admin page, and check that the logo is legible and eye-catching. Then rebuild the dev backend and confirm that `/login` serves the new title and that `/brand/app-mark.svg` returns 200 `image/svg+xml`.
-- [ ] 4.3 At archive time, update the `## Purpose` of `openspec/specs/app-branding/spec.md` to name SKAI Knowledge Graph Agent, and verify that `openspec validate --specs --strict` passes.
+- [x] 4.3 At archive time, update the `## Purpose` of `openspec/specs/app-branding/spec.md` to name SKAI Knowledge Graph Agent, and verify that `openspec validate --specs --strict` passes.
