@@ -1,0 +1,34 @@
+@prefix ex:     <https://example.org/kg/> .
+@prefix schema: <https://schema.org/> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:    <http://www.w3.org/2001/XMLSchema#> .
+
+ex:Project a rdfs:Class ; rdfs:label "Project"@en .
+ex:Funder  a rdfs:Class ; rdfs:label "Funder"@en .
+
+ex:graphrag a ex:Project ;
+    rdfs:label "GraphRAG for public administration"@en , "GraphRAG para la administración pública"@es ;
+    ex:acronym "GRAPA" ;
+    ex:fundedBy ex:horizon ;
+    ex:startDate "2025-01-01"^^xsd:date ;
+    ex:budgetEUR 1200000 ;
+    ex:hasMember <https://example.org/kg/person/alice> , <https://example.org/kg/person/bob> .
+
+ex:kgquality a ex:Project ;
+    rdfs:label "Knowledge Graph Quality Toolkit"@en ;
+    ex:acronym "KGQT" ;
+    ex:fundedBy ex:aei ;
+    ex:startDate "2024-03-01"^^xsd:date ;
+    ex:budgetEUR 350000 ;
+    ex:hasMember <https://example.org/kg/person/alice> .
+
+ex:smartcity a ex:Project ;
+    rdfs:label "Smart City Data Spaces"@en ;
+    ex:acronym "SCDS" ;
+    ex:fundedBy ex:horizon ;
+    ex:startDate "2023-09-01"^^xsd:date ;
+    ex:budgetEUR 2500000 ;
+    ex:hasMember <https://example.org/kg/person/carol> .
+
+ex:horizon a ex:Funder ; rdfs:label "Horizon Europe"@en .
+ex:aei     a ex:Funder ; rdfs:label "Agencia Estatal de Investigación"@es .

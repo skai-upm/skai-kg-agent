@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-graphdb"
+version = "0.1.0"
+description = "Read-only MCP server over an Ontotext GraphDB endpoint"
+requires-python = ">=3.11"
+dependencies = [
+  "mcp==2.3.0",
+  "httpx==0.29.0",
+  "rdflib==7.6.0",
+  "openpyxl==3.1.5",
+  "pydantic-settings==2.16.4",
+  "uvicorn[standard]==0.56.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.2.0", "pytest-asyncio==1.5.0"]
+
+[project.scripts]
+mcp-graphdb = "mcp_graphdb.server:main"
+
+[tool.setuptools.packages.find]
+include = ["mcp_graphdb*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"

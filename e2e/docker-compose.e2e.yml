@@ -1,0 +1,14 @@
+# End-to-end stack: the real services with scripted agent runs (E2E_STUBS) and a fresh GraphDB.
+# Run through scripts/e2e.sh, which uses its own compose project so the dev stack is untouched.
+services:
+  backend:
+    env_file: !reset []
+    environment:
+      SECRETS_ENCRYPTION_KEY: ${SECRETS_ENCRYPTION_KEY}
+      SESSION_SECRET: ${SESSION_SECRET}
+      MCP_TOKEN: ${MCP_TOKEN}
+      BOOTSTRAP_ADMIN_EMAIL: admin@e2e.test
+      BOOTSTRAP_ADMIN_PASSWORD: e2e-bootstrap-password
+      COOKIE_SECURE: "false"
+      E2E_STUBS: "true"
+      PUBLIC_BASE_URL: http://localhost:${BACKEND_PORT}

@@ -1,0 +1,23 @@
+@prefix person: <https://example.org/kg/person/> .
+@prefix org:    <https://example.org/kg/org/> .
+@prefix schema: <https://schema.org/> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+
+person:alice a schema:Person ;
+    rdfs:label "Alice Moreno" ;
+    schema:jobTitle "Associate Professor" ;
+    schema:worksFor org:upm ;
+    schema:email "alice@example.org" .
+
+person:bob a schema:Person ;
+    rdfs:label "Bob Lindqvist" ;
+    schema:jobTitle "PhD Student" ;
+    schema:worksFor org:upm .
+
+person:carol a schema:Person ;
+    rdfs:label "Carol Nguyen" ;
+    schema:jobTitle "Data Engineer" ;
+    schema:worksFor org:cityhall .
+
+org:upm a schema:Organization ; rdfs:label "Universidad Politécnica de Madrid"@es .
+org:cityhall a schema:Organization ; rdfs:label "Madrid City Hall"@en .

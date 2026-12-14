@@ -1,0 +1,10 @@
+@prefix person: <https://example.org/kg/person/> .
+@prefix hr:     <https://example.org/kg/hr/> .
+@prefix rdfs:   <http://www.w3.org/2000/01/rdf-schema#> .
+
+# Sample "sensitive" data: the live smoke test excludes this repository and checks the agent never reaches it.
+hr:Salary a rdfs:Class ; rdfs:label "Salary record"@en .
+
+hr:s1 a hr:Salary ; hr:employee person:alice ; hr:annualEUR 61000 .
+hr:s2 a hr:Salary ; hr:employee person:bob ; hr:annualEUR 24000 .
+hr:s3 a hr:Salary ; hr:employee person:carol ; hr:annualEUR 48000 .

@@ -1,0 +1,104 @@
+# Spec Delta
+
+## Purpose
+
+Defines the MCP interface through which the hosted agent reads any available repository of the admin-configured Ontotext GraphDB endpoint. The interface allows only safe, bounded, read-only access.
+
+## ADDED Requirements
+
+### Requirement: MCP server exposes knowledge-graph tools
+The system SHALL provide an MCP server, reachable by the agent over an authenticated MCP transport, that offers these read operations:
+- list the available repositories, with display names and descriptions
+- run a SPARQL query
+- list the named graphs
+- summarise the schema (classes and properties with usage counts)
+- describe a resource by IRI
+- search resources by label text
+
+#### Scenario: Tool discovery
+- **WHEN** an MCP client connects and lists tools
+- **THEN** it receives the six operations with descriptions and input schemas
+
+#### Scenario: Unauthenticated MCP client
+- **WHEN** a client connects without the configured MCP access token
+- **THEN** the connection is rejected and no tools are listed
+
+### Requirement: Repository selection per operation
+Every operation except listing repositories SHALL take a required repository identifier, which SHALL name a repository that is currently available on the configured endpoint. The agent MAY target different repositories in different calls within the same run. No tool input SHALL be able to select a different endpoint, or a repository that is not available.
+
+#### Scenario: Listing repositories
+- **WHEN** the agent calls the list-repositories operation
+- **THEN** it receives the identifier, display name and description of every available repository, and nothing about excluded ones
+
+#### Scenario: Query a named repository
+- **WHEN** the agent calls the query operation with repository `projects`
+- **THEN** the query is sent to the `projects` repository of the configured endpoint
+
+#### Scenario: Different repositories in one run
+- **WHEN** within a single run the agent queries `projects` and then `people`
+- **THEN** each query is executed against the repository it named
+
+#### Scenario: Unavailable repository
+- **WHEN** the agent names a repository that is excluded or does not exist
+- **THEN** the call returns an error listing the available repositories, and GraphDB receives no request
+
+### Requirement: Uses the admin-configured endpoint
+The MCP server SHALL reach GraphDB using the endpoint URL and read-only credentials currently configured by the admin. Configuration changes SHALL take effect within 60 seconds without a restart.
+
+#### Scenario: Endpoint changed
+- **WHEN** an admin changes the endpoint credentials
+- **THEN** operations started at least 60 seconds later use the new credentials
+
+### Requirement: Read-only enforcement
+The SPARQL query operation SHALL accept only SELECT, ASK, CONSTRUCT and DESCRIBE queries. SPARQL Update operations (INSERT, DELETE, LOAD, CLEAR, CREATE, DROP, COPY, MOVE, ADD) SHALL be rejected before reaching GraphDB. Queries containing a `SERVICE` clause SHALL also be rejected. As a second layer, the platform SHALL use the read-only GraphDB account configured by the admin (see `kg-endpoint-config`).
+
+#### Scenario: Update rejected
+- **WHEN** the agent calls the query operation with `INSERT DATA { <a> <b> <c> }`
+- **THEN** the call returns an error stating that only read queries are allowed, and GraphDB receives no request
+
+#### Scenario: Federated query rejected
+- **WHEN** the agent submits a query containing a `SERVICE` clause, which could reach another repository or an external endpoint
+- **THEN** the call returns an error explaining that federated queries are not allowed and that each repository is queried separately, and GraphDB receives no request
+
+#### Scenario: Unparseable query
+- **WHEN** the query cannot be parsed as SPARQL 1.1
+- **THEN** the call returns a parse error, including the parser's message, so the agent can correct it
+
+#### Scenario: Read query succeeds
+- **WHEN** the agent calls the query operation with a valid SELECT query
+- **THEN** the call returns the variable names and the result rows
+
+### Requirement: Bounded results
+Query results SHALL be bounded. SELECT results SHALL be capped at a configured row limit (default 500). CONSTRUCT and DESCRIBE results SHALL be capped at a configured triple limit (default 2,000). Each response SHALL state whether it was truncated.
+
+#### Scenario: Large result truncated
+- **WHEN** a SELECT query would return 10,000 rows
+- **THEN** the call returns at most 500 rows and states that the result was truncated at the limit
+
+### Requirement: Query timeouts
+Each graph request SHALL be subject to a configured timeout (default 30 seconds). A request that times out SHALL return a timeout error and SHALL not be left running.
+
+#### Scenario: Slow query
+- **WHEN** a query runs longer than the timeout
+- **THEN** the call returns a timeout error suggesting the query be narrowed
+
+### Requirement: Structured, agent-readable results
+Results SHALL be returned in a structured form: variable bindings with term type (IRI, literal with datatype/language, blank node) for SELECT, and triples for CONSTRUCT/DESCRIBE. Errors SHALL be returned as tool errors with a short human-readable reason.
+
+#### Scenario: Literal with language tag
+- **WHEN** a SELECT result binds a variable to `"Madrid"@es`
+- **THEN** the returned binding identifies it as a literal with value `Madrid` and language `es`
+
+### Requirement: Knowledge graph availability errors
+If GraphDB is unreachable or returns a server error, the operation SHALL return a tool error stating that the knowledge graph is unavailable, without exposing credentials or internal hostnames.
+
+#### Scenario: GraphDB unreachable
+- **WHEN** the GraphDB endpoint refuses connections
+- **THEN** the tool returns an "knowledge graph unavailable" error with no connection string or credentials in it
+
+### Requirement: Query audit log
+The MCP server SHALL log every operation it executes with a timestamp, the operation name, the query text, its duration, the number of rows or triples returned and the outcome. Each entry SHALL be attributed to the platform user and repository it ran for, and SHALL contain no secrets.
+
+#### Scenario: Audit entry written
+- **WHEN** a user's agent runs a SPARQL query
+- **THEN** an audit entry records that user's identifier, the repository, the query, the duration and the row count
